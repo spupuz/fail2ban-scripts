@@ -58,16 +58,22 @@ fi
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-# Download the release archive
-curl -fsSL --max-time 60 "https://github.com/$REPO/archive/$LATEST_TAG.tar.gz" -o "$TMP_DIR/fail2ban-scripts.tar.gz"
+# Download the release archive to a randomized file name
+ARCHIVE_FILE="$(mktemp "$TMP_DIR/fail2ban-scripts.XXXXXX.tar.gz")"
+curl -fsSL --max-time 60 "https://github.com/$REPO/archive/$LATEST_TAG.tar.gz" -o "$ARCHIVE_FILE"
 
-# Extract scripts (only the scripts directory and VERSION)
-mkdir -p "$TMP_DIR/fail2ban-scripts-root"
-tar -xzf "$TMP_DIR/fail2ban-scripts.tar.gz" -C "$TMP_DIR/fail2ban-scripts-root"
+# Extract scripts to a randomized directory
+EXTRACT_DIR="$(mktemp -d "$TMP_DIR/release.XXXXXX")"
+tar -xzf "$ARCHIVE_FILE" -C "$EXTRACT_DIR"
 
-# Copy scripts to installation directory
-cp -r "$TMP_DIR/fail2ban-scripts-root/fail2ban-scripts-$LATEST_TAG/scripts/"* scripts/
-cp "$TMP_DIR/fail2ban-scripts-root/fail2ban-scripts-$LATEST_TAG/VERSION" .
+# Copy scripts to installation directory (the extracted folder name contains the tag)
+EXTRACTED_SUBDIR="$(find "$EXTRACT_DIR" -maxdepth 1 -type d -name "fail2ban-scripts-*" | head -n 1)"
+if [[ -z "$EXTRACTED_SUBDIR" ]]; then
+  echo "ERROR: Could not find extracted release directory in $EXTRACT_DIR" >&2
+  exit 1
+fi
+cp -r "$EXTRACTED_SUBDIR/scripts/"* scripts/
+cp "$EXTRACTED_SUBDIR/VERSION" .
 
 # Set executable permissions on the deployed scripts.
 # Use explicit 750 (u+rwx, g+rx, o+rx) instead of `chmod +x`: the latter also
