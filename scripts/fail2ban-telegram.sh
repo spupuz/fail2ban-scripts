@@ -156,10 +156,16 @@ function format_message {
     "ban")
       local recidivist="No"
       if [[ "${jail,,}" == *recidive* ]]; then recidivist="Yes"; fi
+      # The jail that raised the ban (action.d/telegram.local passes <name>).
+      # Omitted when empty so a manual call without a jail keeps the previous
+      # message layout unchanged.
+      local jail_line=""
+      [[ -n "$jail" ]] && jail_line="<b>🏷️  Jail:</b> ${jail}\n"
       echo -e "<b>${EMOJI_BAN} IP Address Banned</b>\n\n"\
               "<b>🖥️  Server:</b> ${safe_hostname}\n"\
               "<b>🕐 Time:</b> ${timestamp}\n"\
               "<b>📦 Scripts version:</b> ${scripts_version}\n"\
+              "${jail_line}"\
               "<b>🆔 IP:</b> ${ip}\n"\
               "<b>🌐 Reverse DNS:</b> ${reverse_dns}\n"\
               "<b>📍 Location:</b> ${geo_location}\n"\
@@ -167,10 +173,14 @@ function format_message {
               "<b>🔁 Recidivist:</b> ${recidivist}"
       ;;
     "unban")
+      # The jail that raised the unban (action.d/telegram.local passes <name>).
+      local jail_line=""
+      [[ -n "$jail" ]] && jail_line="<b>🏷️  Jail:</b> ${jail}\n"
       echo -e "<b>${EMOJI_UNBAN} IP Address Unbanned</b>\n\n"\
               "<b>🖥️  Server:</b> ${safe_hostname}\n"\
               "<b>🕐 Time:</b> ${timestamp}\n"\
               "<b>📦 Scripts version:</b> ${scripts_version}\n"\
+              "${jail_line}"\
               "<b>🆔 IP:</b> ${ip}\n"\
               "<b>🌐 Reverse DNS:</b> ${reverse_dns}\n"\
               "<b>📍 Location:</b> ${geo_location}\n"\
@@ -360,7 +370,7 @@ case "$1" in
     ;;
   "unban")
     if [ -n "$2" ]; then
-      send_msg "unban" "$2" || status=$?
+      send_msg "unban" "$2" "" "$4" || status=$?
     else
       echo "Error: IP address required for unban action" >&2
       show_usage
