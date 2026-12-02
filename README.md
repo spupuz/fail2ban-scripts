@@ -37,6 +37,32 @@ Copy `config.local.example` to `config.local` and customize.
 
 <!-- changelog below -->
 
+### v0.12.3
+- Merge PR #52: strict suffix match in ignorehost.sh to block look-alike domains
+- Telegram unban: include jail name in callback
+
+### v0.12.2
+- Auto-update now refreshes telegram.local (no Fail2Ban-UI)
+
+### v0.12.1
+- Telegram: show "unknown" instead of 0s when ban duration is unavailable
+
+### v0.12.0
+- Merge PR #51: Replace loose IP regex with strict python3 ipaddress parser; block private/loopback/reserved targets
+- Telegram ban message: show ban duration and recidivist flag; unban message: show how long the IP was banned
+
+### v0.11.4
+- Merge PR #50: Avoid reverse DNS lookup for private/reserved IPs to prevent host info leak
+
+### v0.11.3
+- Merge PR #45, #46: Initialize `FORCE=0` in install.sh to fix unbound variable under `set -u`
+
+### v0.11.2
+- Merge PR #44: Add `--max-time 60` timeout to release archive download in install.sh to prevent indefinite hang
+
+### v0.11.0
+- Merge PR #42: ⚡ Bolt: add `--force` flag and semver validation to install.sh
+
 ### v0.10.2
 - Merge PR #41: 🎨 Palette: Add `--help`/`-h` flags to install.sh for discoverability
 

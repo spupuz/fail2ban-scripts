@@ -194,10 +194,13 @@ def is_allowed_host(ip):
     if not host:
         return False
     else:
+        # The domain must be a true suffix of the host: a dot must precede it
+        # so that "host-1.static.isp.it.evil.com" cannot match the allowed
+        # suffix ".static.isp.it" and whitelist a look-alike attacker domain.
         m = re.match(r'.\S+(-\d+)(?P<domain>\.\S+)', host)
         if m:
             domain = m.group('domain')
-            if domain in ALLOWED_HOSTS:
+            if domain in ALLOWED_HOSTS and host.endswith(domain):
                 # Forward-Confirmed reverse DNS (FCrDNS) check supporting IPv4 and IPv6
                 try:
                     addr_info = socket.getaddrinfo(host, None)
@@ -211,12 +214,31 @@ def is_allowed_host(ip):
 def reverse_dns_lookup(ip):
     """Perform reverse DNS lookup"""
     try:
+        import ipaddress
+        ipaddress.ip_address(ip)
+    except ValueError:
+        return "Not available"
+    try:
         return socket.gethostbyaddr(ip)[0]
     except:
         return "Not available"
 
 def get_geo_location(ip):
     """Get geographical location of IP"""
+    # Only query the geo API for a validated IP address to avoid SSRF /
+    # injection via a crafted value reaching this helper.
+    try:
+        import ipaddress
+        ipaddress.ip_address(ip)
+    except ValueError:
+        return "Not available"
+    try:
+        import ipaddress
+        addr = ipaddress.ip_address(ip)
+        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_multicast:
+            return "Not available"
+    except ValueError:
+        return "Not available"
     try:
         with urllib.request.urlopen(f"https://ipapi.co/{ip}/json/", timeout=10) as response:
             data = json.loads(response.read())
@@ -253,7 +275,7 @@ def get_scripts_version():
 def format_message(ip, matching_domain, is_domain, reverse_dns, geo_location):
     """Format fancy Telegram message with emojis and better presentation"""
     timestamp = get_timestamp()
-    hostname = socket.gethostname()
+    hostname = html.escape(socket.gethostname())
     scripts_version = get_scripts_version()
     
     ignore_reason = "Matching Domain" if is_domain else "Matching Host Provider"
