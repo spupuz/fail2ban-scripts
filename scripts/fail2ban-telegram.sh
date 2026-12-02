@@ -151,16 +151,18 @@ function send_msg {
   
   local reverse_dns="Not checked"
   local geo_location="Not checked"
+  # Sentinel: declare temp file variables at function scope so they can be
+  # cleaned up on all return paths (the RETURN trap bug caused unbound variable
+  # errors when the caller returned because the trap fired again with stale locals).
+  local dns_tmp=""
+  local geo_tmp=""
   
   # Get additional info for ban/unban actions
   if [[ "$action" == "ban" || "$action" == "unban" ]] && [ -n "$ip" ]; then
     # Bolt: Execute DNS lookup and GeoIP requests concurrently using background jobs
     # to avoid sequential blocking, reducing execution latency.
-    local dns_tmp geo_tmp
     dns_tmp=$(mktemp)
     geo_tmp=$(mktemp)
-    # Sentinel: ensure temp files are removed even on early exit/interrupt
-    trap 'rm -f "$dns_tmp" "$geo_tmp"' RETURN
 
     reverse_dns_lookup "$ip" > "$dns_tmp" &
     local dns_pid=$!
@@ -179,6 +181,8 @@ function send_msg {
     [[ -n "$geo_location" ]] || geo_location="Not available"
 
     rm -f "$dns_tmp" "$geo_tmp"
+    dns_tmp=""
+    geo_tmp=""
   fi
   
   # Escape user-controlled inputs to prevent HTML injection in Telegram message
@@ -206,9 +210,13 @@ function send_msg {
 
   # Check if message was sent successfully
   if [[ $curl_rc -ne 0 || "$http_code" != "200" ]]; then
+    # Explicit cleanup on error path (curl failed)
+    rm -f "$dns_tmp" "$geo_tmp"
     echo "Error: Failed to send Telegram message. curl_rc=$curl_rc HTTP response code: $http_code" >&2
     return 1
   fi
+  # Explicit cleanup on success path
+  rm -f "$dns_tmp" "$geo_tmp"
   return 0
 }
 
