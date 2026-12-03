@@ -44,6 +44,17 @@ function is_valid_ip {
   python3 -c "import ipaddress,sys; ipaddress.ip_address(sys.argv[1])" "$1" 2>/dev/null
 }
 
+# Return success (0) when $1 is a public (globally routable) IP address.
+# Non-public addresses (private, loopback, link-local, reserved, multicast)
+# return failure (1). This is the single source of truth for "is this IP
+# safe to resolve / geo-locate" so the check is not duplicated inline.
+function is_public_ip {
+  # ipaddress.ip_address raises ValueError for invalid IPs (caught by is_valid_ip first).
+  # is_private/is_loopback/is_link_local/is_reserved/is_multicast are True for non-public IPs.
+  # We want to return 0 (success) for PUBLIC IPs, so we invert the condition.
+  python3 -c "import ipaddress,sys; a=ipaddress.ip_address(sys.argv[1]); raise SystemExit(1 if (a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast) else 0)" "$1" 2>/dev/null
+}
+
 # Perform reverse DNS lookup
 function reverse_dns_lookup {
   # Only perform the lookup for a validated IP address to avoid injection.
@@ -52,7 +63,7 @@ function reverse_dns_lookup {
     return 0
   fi
   # Sentinel: do not resolve (or leak) hostnames for non-public addresses.
-  if python3 -c "import ipaddress,sys; a=ipaddress.ip_address(sys.argv[1]); raise SystemExit(0 if (a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast) else 1)" "$1" 2>/dev/null; then
+  if ! is_public_ip "$1"; then
     echo "Not available"
     return 0
   fi
@@ -70,7 +81,7 @@ function get_geo_location {
   fi
   # Reject non-public addresses: never query the geo API for private,
   # loopback, link-local, reserved or multicast ranges.
-  if python3 -c "import ipaddress,sys; a=ipaddress.ip_address(sys.argv[1]); raise SystemExit(0 if (a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast) else 1)" "$1" 2>/dev/null; then
+  if ! is_public_ip "$1"; then
     echo "Not available"
     return 0
   fi

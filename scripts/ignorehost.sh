@@ -218,6 +218,14 @@ def reverse_dns_lookup(ip):
         ipaddress.ip_address(ip)
     except ValueError:
         return "Not available"
+    # Sentinel: do not resolve (or leak) hostnames for non-public addresses.
+    try:
+        import ipaddress
+        addr = ipaddress.ip_address(ip)
+        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_multicast:
+            return "Not available"
+    except ValueError:
+        return "Not available"
     try:
         return socket.gethostbyaddr(ip)[0]
     except:
@@ -232,6 +240,8 @@ def get_geo_location(ip):
         ipaddress.ip_address(ip)
     except ValueError:
         return "Not available"
+    # Reject non-public addresses: never query the geo API for private,
+    # loopback, link-local, reserved or multicast ranges.
     try:
         import ipaddress
         addr = ipaddress.ip_address(ip)
