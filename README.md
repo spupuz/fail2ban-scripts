@@ -37,6 +37,10 @@ Copy `config.local.example` to `config.local` and customize.
 
 <!-- changelog below -->
 
+### v0.12.4
+- Merge PR #55: restore strict IP validation in `fail2ban-telegram.sh` and consolidate the non-public IP guard into a shared `is_public_ip()` helper
+- `ignorehost.sh`: skip reverse DNS for private, loopback, link-local, reserved and multicast addresses
+
 ### v0.12.3
 - Merge PR #52: strict suffix match in ignorehost.sh to block look-alike domains
 - Telegram unban: include jail name in callback
