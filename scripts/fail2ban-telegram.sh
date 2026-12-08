@@ -40,8 +40,29 @@ function show_usage {
 # (^[0-9a-fA-F:.]+$) also accepted malformed values such as leading-zero
 # octets ("01.2.3.4") and "1.2.3.04", which then reached the DNS resolver and
 # the ipapi.co URL — a malformed value must never leave the process.
+# Defense in depth: also reject leading zeros in IPv4 octets at bash level
+# to ensure consistent behavior across Python versions.
 function is_valid_ip {
-  python3 -c "import ipaddress,sys; ipaddress.ip_address(sys.argv[1])" "$1" 2>/dev/null
+  local ip="$1"
+  
+  # First check: reject leading zeros in IPv4 octets (defense in depth)
+  # IPv4 format: four octets separated by dots
+  if [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    # Check each octet for leading zeros (but allow single "0")
+    IFS='.' read -r o1 o2 o3 o4 <<< "$ip"
+    for octet in "$o1" "$o2" "$o3" "$o4"; do
+      if [[ ${#octet} -gt 1 && ${octet:0:1} == "0" ]]; then
+        return 1  # Reject leading zero
+      fi
+      # Also check range 0-255
+      if (( octet > 255 )); then
+        return 1
+      fi
+    done
+  fi
+  
+  # Then use python's strict ipaddress parser
+  python3 -c "import ipaddress,sys; ipaddress.ip_address(sys.argv[1])" "$ip" 2>/dev/null
 }
 
 # Return success (0) when $1 is a public (globally routable) IP address.
