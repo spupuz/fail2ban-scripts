@@ -547,8 +547,13 @@ telegram_notify() { # $1 = message
                  '{chat_id: $chat_id, text: $text, parse_mode: "HTML", disable_web_page_preview: true}')"
   fi
 
-  curl -fsSL --max-time 20 -X POST "https://api.telegram.org/bot${token}/sendMessage" \
-       -H 'Content-Type: application/json' -d "$payload" >/dev/null 2>&1 || true
+  # Sentinel: the bot token is embedded in the API URL. A positional curl
+  # argument leaks it into ps, /proc/<pid>/cmdline, and shell audit logs.
+  # Feed the URL through a stdin config (-K -) so it is never an argv element.
+  curl -fsSL --max-time 20 -X POST -K - \
+       -H 'Content-Type: application/json' -d "$payload" >/dev/null 2>&1 <<CURLCFG || true
+url = "https://api.telegram.org/bot${token}/sendMessage"
+CURLCFG
   return 0
 }
 

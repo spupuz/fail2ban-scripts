@@ -155,23 +155,29 @@ def is_allowed_ip(ip):
     # Daemon threads ensure the script can exit early if a match is found
     # without blocking on hanging DNS lookups.
     result = None
-    event = threading.Event()
+    remaining = len(ALLOWED_DOMAINS)
+    condition = threading.Condition()
 
     def worker(domain):
-        nonlocal result
-        if event.is_set():
+        nonlocal result, remaining
+        if result is not None:
             return
         try:
             # getaddrinfo supports both IPv4 and IPv6
             # It returns a list of tuples: (family, type, proto, canonname, sockaddr)
-            # where sockaddr is a tuple (address, port) for IPv4 or (address, port, flow info, scope id) for IPv6
+            # where sockaddr is a tuple (address, port) for IPv4 or (address, port, flow info, scope id)
             addr_info = socket.getaddrinfo(domain, None)
             allowed_ips = [info[4][0] for info in addr_info]
             if ip in allowed_ips:
-                result = domain
-                event.set()
+                with condition:
+                    result = domain
+                    condition.notify_all()
         except Exception:
             pass
+        finally:
+            with condition:
+                remaining -= 1
+                condition.notify_all()
 
     threads = []
     for domain in ALLOWED_DOMAINS:
@@ -179,9 +185,11 @@ def is_allowed_ip(ip):
         t.start()
         threads.append(t)
 
-    # Wait for a match or for all threads to complete
-    while not event.is_set() and any(t.is_alive() for t in threads):
-        time.sleep(0.01)
+    # Sleep until a lookup matches or all lookups finish; unlike polling this
+    # avoids waking the interpreter every 10 ms while DNS is in progress.
+    with condition:
+        while result is None and remaining:
+            condition.wait()
 
     return result or False
 

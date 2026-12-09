@@ -250,14 +250,20 @@ function send_msg {
   # Bolt: Enforce a timeout to prevent Fail2Ban from blocking indefinitely
   # Sentinel: capture HTTP status separately from body so the success check
   # cannot be fooled by a "200" substring inside the response body.
+  # Sentinel: TELEGRAM_URL embeds the bot token. A positional curl argument
+  # is world-readable in ps and /proc/<pid>/cmdline, so any local user could
+  # hijack the notify bot. Feed the URL through a stdin config (-K -).
   local body_file http_code curl_rc
   body_file=$(mktemp)
-  http_code=$(curl --max-time 10 -s -X POST "$TELEGRAM_URL" \
+  http_code=$(curl --max-time 10 -s -X POST -K - \
     -d chat_id="$CHAT_ID" \
     --data-urlencode text="$message" \
     -d parse_mode="HTML" \
     -o "$body_file" \
-    -w "%{http_code}")
+    -w "%{http_code}" <<CURLCFG
+url = "$TELEGRAM_URL"
+CURLCFG
+  )
   curl_rc=$?
   rm -f "$body_file"
 
