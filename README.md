@@ -37,6 +37,9 @@ Copy `config.local.example` to `config.local` and customize.
 
 <!-- changelog below -->
 
+### v0.13.0
+- Merge PR #58: add `scripts/validate_config.sh` to validate `config.local` (required secrets, placeholder detection, boolean/int/list format checks, unknown-key typo warnings, permissions check) with regression tests
+
 ### v0.12.5
 - Merge PR #57: keep Telegram bot token out of `curl` argv in `fail2ban-telegram.sh` and `version_check.sh` (pass URL via `-K -` stdin config); add `local_tests/test_telegram_token_argv.sh` regression guard
 - Merge PR #56: avoid 10ms polling loop during concurrent DNS checks in `ignorehost.sh` (use condition wait/notify)
