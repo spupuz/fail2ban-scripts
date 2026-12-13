@@ -562,12 +562,15 @@ CURLCFG
 check_interval_seconds() {
   local hours value
   value="$(read_setting "$CONFIG_FILE" AUTO_UPDATE_CHECK_INTERVAL_HOURS)"
-  if [[ "$value" =~ ^[0-9]+$ && "$value" -ge 1 ]]; then
+  # Sentinel: use 10# prefix to force decimal interpretation; without it,
+  # values with leading zeros (e.g., "08") are treated as octal and cause
+  # "value too great for base" errors under set -e / [[ ... -ge 1 ]].
+  if [[ "$value" =~ ^[0-9]+$ ]] && (( 10#$value >= 1 )); then
     hours="$value"
   else
     hours=24
   fi
-  printf '%s' $(( hours * 3600 ))
+  printf '%s' $(( 10#$hours * 3600 ))
 }
 
 last_check_epoch() {
