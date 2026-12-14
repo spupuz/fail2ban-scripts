@@ -37,6 +37,9 @@ Copy `config.local.example` to `config.local` and customize.
 
 <!-- changelog below -->
 
+### v0.13.1
+- Merge PR #59: `version_check.sh` now reads `AUTO_UPDATE_CHECK_INTERVAL_HOURS` as decimal (`10#` prefix), so zero-padded values like `08` no longer break the auto-update check with `value too great for base`
+
 ### v0.13.0
 - Merge PR #58: add `scripts/validate_config.sh` to validate `config.local` (required secrets, placeholder detection, boolean/int/list format checks, unknown-key typo warnings, permissions check) with regression tests
 
