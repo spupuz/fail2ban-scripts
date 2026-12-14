@@ -325,13 +325,35 @@ is_rendered() { # $1 = path relative to the installation root
 # (config.local.example). A key that is documented but not configured means a
 # missing secret, and the deployment must stop instead of writing a broken
 # file.
+# Bolt: Cache the result to avoid re-parsing the same files on every call.
+# The secrets file and config.local.example are static during a single run,
+# so computing the key list once saves multiple subprocess invocations.
+# The cache key includes the resolved secrets file path because the test
+# overrides SECRETS to simulate missing secrets.
+# The cache variables are initialized here (not at top level) so they work
+# even when the function is extracted by the test suite.
 expected_secret_keys() {
+  local secrets_path
+  secrets_path="$(secrets_file)"
+  # Initialize cache variables if not already set (works when function is extracted)
+  : "${EXPECTED_SECRET_KEYS_CACHE:=}"
+  : "${EXPECTED_SECRET_KEYS_CACHE_FILE:=}"
+  if [[ -n "$EXPECTED_SECRET_KEYS_CACHE" && "$EXPECTED_SECRET_KEYS_CACHE_FILE" == "$secrets_path" ]]; then
+    printf '%s\n' "$EXPECTED_SECRET_KEYS_CACHE"
+    return 0
+  fi
   # Bolt: Replace external binaries (grep, tr) with sed to avoid multiple sub-processes
-  local file
-  for file in "$(secrets_file)" "$ROOT_DIR/config.local.example"; do
+  local file keys
+  keys=""
+  for file in "$secrets_path" "$ROOT_DIR/config.local.example"; do
     [[ -f "$file" ]] || continue
-    sed -nE 's/^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' "$file" 2>/dev/null | sort -u
+    # Bolt: Ensure each file's keys are newline-terminated to prevent
+    # concatenation of the last key of one file with the first key of the next.
+    keys="${keys}$(sed -nE 's/^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' "$file" 2>/dev/null)"$'\n'
   done
+  EXPECTED_SECRET_KEYS_CACHE="$(printf '%s' "$keys" | sort -u)"
+  EXPECTED_SECRET_KEYS_CACHE_FILE="$secrets_path"
+  printf '%s\n' "$EXPECTED_SECRET_KEYS_CACHE"
 }
 
 # Check a rendered file: no secret placeholder may be left in it.
