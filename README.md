@@ -37,6 +37,11 @@ Copy `config.local.example` to `config.local` and customize.
 
 <!-- changelog below -->
 
+## Changelog
+
+### v0.13.2
+- Merge PR #60: cache `expected_secret_keys()` in `version_check.sh` to avoid repeated secret/key-file parsing during deployment (performance)
+
 ### v0.13.1
 - Merge PR #59: `version_check.sh` now reads `AUTO_UPDATE_CHECK_INTERVAL_HOURS` as decimal (`10#` prefix), so zero-padded values like `08` no longer break the auto-update check with `value too great for base`
 
