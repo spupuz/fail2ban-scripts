@@ -106,7 +106,7 @@ function get_geo_location {
     echo "Not available"
     return 0
   fi
-  python3 -c "import urllib.request, json, sys; data = json.loads(urllib.request.urlopen('https://ipapi.co/' + sys.argv[1] + '/json/', timeout=10).read()); print(f\"{data.get('city','?')}, {data.get('region','?')}, {data.get('country_name','?')}\")" "$1" 2>/dev/null || echo "Not available"
+  python3 -c "import urllib.request, json, sys; data = json.loads(urllib.request.urlopen('https://ipapi.co/' + sys.argv[1] + '/json/', timeout=10).read()); parts = [str(data.get(k) or '').strip() for k in ('city','region','country_name')]; parts = [p for p in parts if p and p.lower() != 'none']; print(', '.join(parts) if parts else 'Not available')" "$1" 2>/dev/null || echo "Not available"
 }
 
 # Get current timestamp
