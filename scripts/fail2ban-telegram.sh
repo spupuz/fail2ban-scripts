@@ -67,23 +67,35 @@ function is_valid_ip {
 
 # Return success (0) when $1 is a public (globally routable) IP address.
 # Non-public addresses (private, loopback, link-local, reserved, multicast)
-# return failure (1). This is the single source of truth for "is this IP
-# safe to resolve / geo-locate" so the check is not duplicated inline.
+# return failure (1). Invalid IPs also return failure (1). This is the single
+# source of truth for "is this IP safe to resolve / geo-locate" so the check
+# is not duplicated inline.
 function is_public_ip {
-  # ipaddress.ip_address raises ValueError for invalid IPs (caught by is_valid_ip first).
+  local ip="$1"
+  # Defense in depth: reject leading zeros in IPv4 octets at bash level before
+  # spawning python (also avoids a python process for obviously malformed input).
+  if [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    IFS='.' read -r o1 o2 o3 o4 <<< "$ip"
+    for octet in "$o1" "$o2" "$o3" "$o4"; do
+      if [[ ${#octet} -gt 1 && ${octet:0:1} == "0" ]]; then
+        return 1
+      fi
+      if (( octet > 255 )); then
+        return 1
+      fi
+    done
+  fi
+  # ipaddress.ip_address raises ValueError for invalid IPs.
   # is_private/is_loopback/is_link_local/is_reserved/is_multicast are True for non-public IPs.
-  # We want to return 0 (success) for PUBLIC IPs, so we invert the condition.
-  python3 -c "import ipaddress,sys; a=ipaddress.ip_address(sys.argv[1]); raise SystemExit(1 if (a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast) else 0)" "$1" 2>/dev/null
+  # Return 0 (success) only for valid, globally routable PUBLIC IPs.
+  python3 -c "import ipaddress,sys; a=ipaddress.ip_address(sys.argv[1]); raise SystemExit(1 if (a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast) else 0)" "$ip" 2>/dev/null
 }
 
 # Perform reverse DNS lookup
 function reverse_dns_lookup {
-  # Only perform the lookup for a validated IP address to avoid injection.
-  if ! is_valid_ip "$1"; then
-    echo "Not available"
-    return 0
-  fi
-  # Sentinel: do not resolve (or leak) hostnames for non-public addresses.
+  # Bolt: single gate (is_public_ip also rejects invalid IPs) avoids spawning
+  # a redundant python3 ipaddress parser process per lookup while preserving
+  # the same security boundary (invalid/non-public -> no DNS lookup).
   if ! is_public_ip "$1"; then
     echo "Not available"
     return 0
@@ -93,15 +105,9 @@ function reverse_dns_lookup {
 
 # Get geographical location
 function get_geo_location {
-  # Only query the geo API for a validated IP address to avoid SSRF / injection.
-  # Use the strict ipaddress parser (rejects leading-zero octets, ports, and
-  # any non-IP value) before building the ipapi.co URL.
-  if ! is_valid_ip "$1"; then
-    echo "Not available"
-    return 0
-  fi
-  # Reject non-public addresses: never query the geo API for private,
-  # loopback, link-local, reserved or multicast ranges.
+  # Bolt: single gate (is_public_ip also rejects invalid IPs) avoids spawning
+  # a redundant python3 ipaddress parser process per lookup while preserving
+  # the same security boundary (invalid/non-public -> no geo API query).
   if ! is_public_ip "$1"; then
     echo "Not available"
     return 0
