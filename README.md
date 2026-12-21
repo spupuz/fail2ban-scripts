@@ -39,6 +39,10 @@ Copy `config.local.example` to `config.local` and customize.
 
 ## Changelog
 
+### v0.14.0
+- Merge PR #63: add `-h`/`--help` to `fail2ban-telegram.sh` with a usage message and zero exit status
+- Merge PR #62: show a clean geo-location fallback in Telegram ban alerts when city/region/country are missing
+
 ### v0.13.2
 - Merge PR #60: cache `expected_secret_keys()` in `version_check.sh` to avoid repeated secret/key-file parsing during deployment (performance)
 
