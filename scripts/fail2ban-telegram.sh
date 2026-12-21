@@ -29,10 +29,19 @@ EMOJI_NETWORK="🌐"
 
 # Display usage information
 function show_usage {
-  echo "Usage: $0 action <ip>"
-  echo "Where action start, stop, ban, unban"
-  echo "and IP is optional passed to ban, unban"
-  exit 1
+  local exit_code="${1:-1}"
+  echo "Usage: $0 {start|stop|ban|unban} [ip]"
+  echo "Send formatted Fail2Ban notifications to Telegram."
+  echo ""
+  echo "Actions:"
+  echo "  start          Notify that Fail2Ban started"
+  echo "  stop           Notify that Fail2Ban stopped"
+  echo "  ban <ip>       Notify that an IP was banned"
+  echo "  unban <ip>     Notify that an IP was unbanned"
+  echo ""
+  echo "Options:"
+  echo "  -h, --help     Show this help message"
+  exit "$exit_code"
 }
 
 # Validate that $1 is a real IP address using the same strict parser the
@@ -317,6 +326,11 @@ function trigger_log_rotate {
   disown 2>/dev/null || true
   return 0
 }
+
+# Show help
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  show_usage 0
+fi
 
 # Check for script arguments
 if [ $# -lt 1 ]; then
