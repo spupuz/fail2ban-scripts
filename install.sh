@@ -32,6 +32,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Validate --dest directory exists if provided
+if [[ -n "$DEST_DIR" && ! -d "$DEST_DIR" ]]; then
+  echo "ERROR: --dest directory '$DEST_DIR' does not exist or is not a directory" >&2
+  exit 1
+fi
+
 # Determine installation directory: --dest overrides FAIL2BAN_DATA_DIR default
 if [[ -n "$DEST_DIR" ]]; then
   INSTALL_DIR="$(cd "$DEST_DIR" 2>/dev/null && pwd)"/fail2ban-scripts
