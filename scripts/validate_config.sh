@@ -78,10 +78,10 @@ validate_positive_int() {
 
 validate_list() {
   local value="$1"
-  # Use Python to validate list literal (same as ignorehost.sh parser)
-  python3 -c "import ast, sys; ast.literal_eval(sys.argv[1])" "$value" 2>/dev/null || return 1
-  # Must be a list, not other literal
-  python3 -c "import ast, sys; print(isinstance(ast.literal_eval(sys.argv[1]), list))" "$value" 2>/dev/null | grep -q '^True$'
+  # Use Python to validate list literal (same as ignorehost.sh parser).
+  # Single python3 invocation replaces two python3 processes plus a grep
+  # subprocess, cutting process creation overhead on every call.
+  python3 -c "import ast, sys; v=ast.literal_eval(sys.argv[1]); sys.exit(0 if isinstance(v, list) else 1)" "$value" 2>/dev/null
 }
 
 # Check if value is still a placeholder
