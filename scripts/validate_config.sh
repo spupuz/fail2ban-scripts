@@ -93,6 +93,13 @@ is_placeholder() {
 main() {
   local errors=0 warnings=0
 
+  # 🛡️ Sentinel Security Fix: Refuse to load a symlinked config file (CWE-59)
+  # to prevent arbitrary file read/overwrite via a symlink pointing at a
+  # secret-bearing file outside the repository.
+  if [[ -L "$CONFIG_FILE" ]]; then
+    fail "CONFIG_FILE must not be a symlink: $CONFIG_FILE"
+    return 1
+  fi
   say "Validating config: $CONFIG_FILE"
   [[ -f "$CONFIG_FILE" ]] || { fail "config file not found: $CONFIG_FILE"; return 1; }
 
