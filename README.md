@@ -39,6 +39,11 @@ Copy `config.local.example` to `config.local` and customize.
 
 ## Changelog
 
+### v0.14.1
+- Merge PR #64: validate `--dest` directory exists before use in `install.sh` (fail fast)
+- Merge PR #65: refuse symlinked `config.local` in `validate_config.sh` (CWE-59)
+- Merge PR #66: single Python invocation for list validation in `validate_config.sh`
+
 ### v0.14.0
 - Merge PR #63: add `-h`/`--help` to `fail2ban-telegram.sh` with a usage message and zero exit status
 - Merge PR #62: show a clean geo-location fallback in Telegram ban alerts when city/region/country are missing
