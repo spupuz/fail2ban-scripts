@@ -260,7 +260,9 @@ def get_geo_location(ip):
     try:
         with urllib.request.urlopen(f"https://ipapi.co/{ip}/json/", timeout=10) as response:
             data = json.loads(response.read())
-        return f"{data['city']}, {data['region']}, {data['country_name']}"
+        parts = [str(data.get(k) or '').strip() for k in ('city', 'region', 'country_name')]
+        parts = [p for p in parts if p and p.lower() != 'none']
+        return ', '.join(parts) if parts else 'Not available'
     except:
         return "Not available"
 
