@@ -202,10 +202,12 @@ def is_allowed_host(ip):
     if not host:
         return False
     else:
-        # The domain must be a true suffix of the host: a dot must precede it
-        # so that "host-1.static.isp.it.evil.com" cannot match the allowed
-        # suffix ".static.isp.it" and whitelist a look-alike attacker domain.
-        m = re.match(r'.\S+(-\d+)(?P<domain>\.\S+)', host)
+        # Extract the provider suffix after the last -NUMBER at end of hostname.
+        # The suffix must have at least two labels (e.g., .static.isp.it) and
+        # be anchored at the end of the string, so that
+        # "host-1.static.isp.it.evil.com" extracts ".static.isp.it.evil.com"
+        # which will not match the allowed suffix ".static.isp.it".
+        m = re.search(r'-\d+(?P<domain>\.\w+(?:\.\w+)+)$', host)
         if m:
             domain = m.group('domain')
             if domain in ALLOWED_HOSTS and host.endswith(domain):
