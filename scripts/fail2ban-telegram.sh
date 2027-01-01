@@ -144,6 +144,12 @@ function get_scripts_version {
   printf '%s' "$version"
 }
 
+# Bolt: Cache hostname and script version at module load to avoid repeated
+# subprocess calls (hostname) and filesystem reads (VERSION file) in
+# format_message(), which is called for every notification.
+CACHED_HOSTNAME=$(hostname)
+CACHED_SCRIPTS_VERSION=$(get_scripts_version)
+
 # Format message with better presentation
 function format_message {
   local action="$1"
@@ -152,8 +158,8 @@ function format_message {
   local geo_location="$4"
   
   local timestamp=$(get_timestamp)
-  local raw_hostname=$(hostname)
-  local scripts_version=$(get_scripts_version)
+  local raw_hostname=$CACHED_HOSTNAME
+  local scripts_version=$CACHED_SCRIPTS_VERSION
 
   # Escape user/host-controlled values to prevent HTML injection
   local safe_hostname=$(escape_html "$raw_hostname")
