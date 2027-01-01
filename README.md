@@ -39,6 +39,9 @@ Copy `config.local.example` to `config.local` and customize.
 
 ## Changelog
 
+### v0.14.3
+- Merge PR #69: cache hostname and script version to avoid repeated calls in fail2ban-telegram.sh (performance)
+
 ### v0.14.2
 - Merge PR #67: keep partial geo location in ignorehost.sh when ipapi.co omits a field
 - Merge PR #68: harden hostname suffix extraction in is_allowed_host
